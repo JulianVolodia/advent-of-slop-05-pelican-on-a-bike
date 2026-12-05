@@ -22,14 +22,14 @@ const FALL_ANGLE = 40; // degrees past which the bike falls over
 const FALL_VIS_RATE = 150; // degrees per second, how fast the fallen bike turns onto its side
 
 // Steering and the road
-const STEER_GAIN = 2.2; // m/s sideways at full speed, scaled by tan(lean)
+const STEER_GAIN = 3;  // m/s sideways at full speed, scaled by tan(lean)
 const ROAD_HALF = 2.2; // half the width of the road, in metres
 const WARN_EDGE = 1.2; // from this distance from the middle, a warning shows
 const EDGE = 1.6; // from this distance from the middle, the bike hits the edge and falls
 // The road centre, in metres from the middle of the world, at a point every CURVE_STEP metres.
 // Between points it bends smoothly, so the bends come in both directions and at different strengths.
-const CURVE_STEP = 45;
-const CURVE_KNOTS = [0, 0.8, -0.2, -0.85, 0.1, 0.85, -0.6, -0.4, 0.5, -0.8, 0.3, 0];
+const CURVE_STEP = 90;
+const CURVE_KNOTS = [0, 1.5, -0.3, -1.7, 0.2, 1.6, -1.2, -0.8, 1.0, -1.6, 0.5, 0];
 
 // Camera and perspective
 const W = 900;
