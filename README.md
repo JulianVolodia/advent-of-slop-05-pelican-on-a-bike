@@ -12,6 +12,8 @@ A pelican sits on the bike and rides along a winding road, seen from behind, wit
   to push back. At about 32 km/h and above the lean holds where you leave it, and leaning there steers the bike across the road. Let go and it stays at that lean; push the other arrow to bring it back.
 - **Road:** the road swings from side to side. With no steering, the bike drifts off its line on the bends, so lean into them.
 - **Edge:** a warning shows near the edge of the road. Too close, and the bike falls over.
+- **Snow:** the further you ride, the whiter the ground gets and the more snow falls. Gravity pulls harder and gusts push
+  the lean about, so the balance gets harder.
 - **Checkpoints:** a gate crosses the road every 200 m. Ride through it and a banner flies in to say so; the gate slides out at the bottom of the screen.
 - **Falling:** past 40 degrees the bike falls over. Press **Enter** to start again.
 - **Brake:** Space or S, or hold the Brake button.

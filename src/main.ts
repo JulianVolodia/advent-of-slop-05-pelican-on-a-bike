@@ -28,7 +28,7 @@ const WARN_EDGE = 1.2; // from this distance from the middle, a warning shows
 const EDGE = 1.6; // from this distance from the middle, the bike hits the edge and falls
 // The road centre, in metres from the middle of the world, at a point every CURVE_STEP metres.
 // Between points it bends smoothly, so the bends come in both directions and at different strengths.
-const CURVE_STEP = 60; // metres between the points
+const CURVE_STEP = 45; // metres between the points
 const CURVE_MAX_OFFSET = 1.5; // how far a point can sit from the middle of the world, metres
 const CURVE_MAX_CHANGE = 3; // the most one point can change from the last, metres: the sharpest bend
 const CURVE_COUNT = 12;
@@ -69,6 +69,8 @@ const POST_HALF_W = 0.07;
 const POST_H = 1.3;
 const POST_OFFSET = ROAD_HALF + 0.8;
 
+const SNOW_FULL_M = 600; // metres until the snow covers everything
+const SNOW_GUST = 8; // degrees per second of gusts at full snow: harder to hold the balance
 const CHECKPOINT_M = 200; // a checkpoint gate across the road every this many metres
 const GATE_H = 3.0; // height of the top of a gate, metres
 const GATE_BAR_BOTTOM = 2.2; // height of the bottom of the banner, metres
@@ -130,7 +132,7 @@ app.innerHTML = `
         <circle cx="160" cy="26" r="4" fill="#ffffff" />
         <circle cx="137" cy="35" r="1.2" fill="#222" />
       </g>
-      <rect x="0" y="${HORIZON}" width="${W}" height="${360 - HORIZON}" fill="#7fbf4d" />
+      <rect x="0" y="${HORIZON}" width="${W}" height="${360 - HORIZON}" fill="#7fbf4d" id="grass" />
       <polygon id="road" fill="#42424a" />
       <polyline id="edge-l" fill="none" stroke="#e9e4d6" stroke-width="4" />
       <polyline id="edge-r" fill="none" stroke="#e9e4d6" stroke-width="4" />
@@ -188,6 +190,7 @@ const dashesG = $<SVGGElement>('#dashes');
 const postsG = $<SVGGElement>('#posts');
 const gatesG = $<SVGGElement>('#gates');
 const snowG = $<SVGGElement>('#snow');
+const grassEl = $<SVGRectElement>('#grass');
 const santaG = $<SVGGElement>('#santa');
 const checkpointEl = $<HTMLElement>('#checkpoint');
 const hillsG = $<SVGGElement>('#hills');
@@ -483,10 +486,32 @@ function drawRoad(): void {
   }
 }
 
+// How deep the snow is: 0 at the start, 1 from SNOW_FULL_M on
+const snowLevel = (): number => Math.min(1, travelled / SNOW_FULL_M);
+
+// Mix two colours: t = 0 gives a, t = 1 gives b
+function mix(a: string, b: string, t: number): string {
+  const pa = [1, 3, 5].map((i) => parseInt(a.slice(i, i + 2), 16));
+  const pb = [1, 3, 5].map((i) => parseInt(b.slice(i, i + 2), 16));
+  return (
+    '#' +
+    pa
+      .map((v, i) => Math.round(v + ((pb[i] ?? v) - v) * t).toString(16).padStart(2, '0'))
+      .join('')
+  );
+}
+
+// The ground whitens as the snow builds up
+function paintSnow(snow: number): void {
+  roadEl.setAttribute('fill', mix('#42424a', '#eef3f7', snow * 0.8));
+  grassEl.setAttribute('fill', mix('#7fbf4d', '#f4f8fb', snow * 0.85));
+  hillsG.querySelector('path')?.setAttribute('fill', mix('#7fb88a', '#f4f8fb', snow * 0.8));
+}
+
 // Snowflakes falling down both sides of the scene
 const FLAKE_D = 'M-3 0 L3 0 M0 -3 L0 3 M-2 -2 L2 2 M-2 2 L2 -2';
 type Flake = { el: SVGPathElement; x0: number; y: number; v: number; phase: number };
-const flakes: Flake[] = Array.from({ length: 70 }, () => {
+const flakes: Flake[] = Array.from({ length: 160 }, () => {
   const el = document.createElementNS(NS, 'path');
   el.setAttribute('d', FLAKE_D);
   el.setAttribute('stroke', '#ffffff');
@@ -504,7 +529,11 @@ const flakes: Flake[] = Array.from({ length: 70 }, () => {
 // The sleigh crosses the sky behind the hills, and the flakes fall
 function animateWinter(now: number, dt: number): void {
   const t = now / 1000;
-  for (const f of flakes) {
+  const snow = snowLevel();
+  paintSnow(snow);
+  const visible = 70 + Math.round(snow * 90);
+  for (const [i, f] of flakes.entries()) {
+    f.el.setAttribute('opacity', i < visible ? '0.9' : '0');
     f.y += f.v * dt;
     if (f.y > 364) f.y = -6;
     const x = f.x0 + Math.sin(t * 1.2 + f.phase) * 10;
@@ -538,7 +567,10 @@ function frame(now: number): void {
   } else {
     const input = (held.leanRight ? 1 : 0) - (held.leanLeft ? 1 : 0);
     // At a standstill the lean tips further by itself; at speed it holds where it was left
-    const leanRate = input * LEAN_RATE + FALL_GAIN * (1 - stability) * lean;
+    // Deep snow: gravity pulls harder and gusts push the lean about
+    const snowNow = snowLevel();
+    const gust = snowNow * SNOW_GUST * Math.sin(now / 700);
+    const leanRate = input * LEAN_RATE + FALL_GAIN * (1 + snowNow) * (1 - stability) * lean + gust;
     lean += leanRate * dt;
     if (Math.abs(lean) >= FALL_ANGLE) fall('lean', Math.sign(lean));
   }
