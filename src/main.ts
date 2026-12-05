@@ -13,24 +13,39 @@ const COAST_DECEL = 1.7; // m/s² when rolling
 const DRAG = 0.25; // per second, times the speed: air and rolling resistance
 
 // Balance: arrows tip the bike at LEAN_RATE; when slow, the bike tips further by itself (FALL_GAIN);
-// at speed it rights itself (RIGHT_GAIN). Past FALL_ANGLE it falls.
+// at speed the lean holds where it was left (no self-righting). Past FALL_ANGLE it falls.
 const INITIAL_LEAN = -0.1; // degrees: the pelican is never quite upright
-const LEAN_RATE = 90; // degrees per second while an arrow is held
+const LEAN_RATE = 40; // degrees per second while an arrow is held: a short press is a small lean
 const FALL_GAIN = 0.9; // per second, times the lean, at a standstill: gravity
-const RIGHT_GAIN = 4; // per second, times the lean, at full stability
 const STABLE_SPEED = 9; // m/s (about 32 km/h) at which the bike is fully stable
 const FALL_ANGLE = 40; // degrees past which the bike falls over
 const FALL_VIS_RATE = 150; // degrees per second, how fast the fallen bike turns onto its side
 
 // Steering and the road
-const STEER_GAIN = 3;  // m/s sideways at full speed, scaled by tan(lean)
+const STEER_GAIN = 3.5; // m/s sideways at full speed, scaled by tan(lean)
 const ROAD_HALF = 2.2; // half the width of the road, in metres
 const WARN_EDGE = 1.2; // from this distance from the middle, a warning shows
 const EDGE = 1.6; // from this distance from the middle, the bike hits the edge and falls
 // The road centre, in metres from the middle of the world, at a point every CURVE_STEP metres.
 // Between points it bends smoothly, so the bends come in both directions and at different strengths.
-const CURVE_STEP = 90;
-const CURVE_KNOTS = [0, 1.5, -0.3, -1.7, 0.2, 1.6, -1.2, -0.8, 1.0, -1.6, 0.5, 0];
+const CURVE_STEP = 60; // metres between the points
+const CURVE_MAX_OFFSET = 1.5; // how far a point can sit from the middle of the world, metres
+const CURVE_MAX_CHANGE = 3; // the most one point can change from the last, metres: the sharpest bend
+const CURVE_COUNT = 12;
+
+// A new random road on every page load: each point moves from the last one, to a random side
+function randomCurve(): number[] {
+  const knots = [0];
+  for (let i = 1; i < CURVE_COUNT - 1; i++) {
+    const prev = knots[i - 1] ?? 0;
+    const sign = Math.random() < 0.5 ? -1 : 1;
+    const change = sign * (0.6 + Math.random() * 0.4) * CURVE_MAX_CHANGE;
+    knots.push(Math.max(-CURVE_MAX_OFFSET, Math.min(CURVE_MAX_OFFSET, prev + change)));
+  }
+  knots.push(0); // back to the middle, so the road loops smoothly
+  return knots;
+}
+const CURVE_KNOTS = randomCurve();
 
 // Camera and perspective
 const W = 900;
@@ -455,7 +470,8 @@ function frame(now: number): void {
     lean = fallDir * Math.min(90, Math.abs(lean) + FALL_VIS_RATE * dt);
   } else {
     const input = (held.leanRight ? 1 : 0) - (held.leanLeft ? 1 : 0);
-    const leanRate = input * LEAN_RATE + (FALL_GAIN * (1 - stability) - RIGHT_GAIN * stability) * lean;
+    // At a standstill the lean tips further by itself; at speed it holds where it was left
+    const leanRate = input * LEAN_RATE + FALL_GAIN * (1 - stability) * lean;
     lean += leanRate * dt;
     if (Math.abs(lean) >= FALL_ANGLE) fall('lean', Math.sign(lean));
   }

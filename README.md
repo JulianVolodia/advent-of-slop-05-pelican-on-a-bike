@@ -9,7 +9,7 @@ A pelican sits on the bike and rides along a winding road, seen from behind, wit
 - **Pedal:** press **A** and **D** in turn, left then right. Each correct stroke pushes the bike forward. Pressing the
   same pedal twice in a row does nothing. Four strokes a second reaches the top speed of 80 km/h.
 - **Balance:** the left and right arrows tip the bike. A standing or slow bike keeps tipping on its own, so you have
-  to push back. At about 32 km/h and above the bike rights itself, and leaning there steers it across the road.
+  to push back. At about 32 km/h and above the lean holds where you leave it, and leaning there steers the bike across the road. Let go and it stays at that lean; push the other arrow to bring it back.
 - **Road:** the road swings from side to side. With no steering, the bike drifts off its line on the bends, so lean into them.
 - **Edge:** a warning shows near the edge of the road. Too close, and the bike falls over.
 - **Checkpoints:** a gate crosses the road every 200 m. Ride through it and a banner flies in to say so; the gate slides out at the bottom of the screen.
