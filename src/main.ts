@@ -412,6 +412,7 @@ function resetAfterFall(): void {
   fallen = false;
   lean = INITIAL_LEAN;
   speed = 0;
+  travelled = 0; // the current distance starts again; the best one is kept
   bikeX = 0;
   nextFoot = 'L';
   message = '';
