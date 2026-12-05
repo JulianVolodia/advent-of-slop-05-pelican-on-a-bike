@@ -2,21 +2,24 @@
 
 Day 5 of [Advent of AI Slop](https://advent-of-slop.quesma.com): a pelican on a bike.
 
-A pelican sits on the bike and rides along a road.
+A pelican sits on the bike and rides along a road, seen from behind, with the camera following it.
 
 ## How to play
 
 - **Pedal:** press **A** and **D** in turn, left then right. Each correct stroke pushes the bike forward. Pressing the
   same pedal twice in a row does nothing. Four strokes a second reaches the top speed of 80 km/h.
-- **Lean:** the left and right arrows tilt the pelican back and forward. It springs back when you let go.
+- **Balance:** the left and right arrows tip the bike. A standing or slow bike keeps tipping on its own, so you have
+  to push back. At about 32 km/h and above the bike rights itself, and leaning there steers it across the road.
+- **Falling:** past 40 degrees the bike falls over. Press **Enter** to start again.
 - **Brake:** Space or S, or hold the Brake button.
-- The bike slows down on its own when you stop pedalling.
 
-Works with keyboard, mouse and touch: tap the two pedal buttons in turn, and hold Brake.
+Works with keyboard, mouse and touch: tap the two pedal buttons in turn, and hold Brake. Balance is only with the
+arrow keys for now.
 
 ## Sources
 
-None. The road, hills, bike and sky are drawn with SVG and CSS. No pictures, sounds or data come from elsewhere.
+None. The road, hills, posts, bike and pelican are drawn with SVG and CSS. No pictures, sounds or data come from
+elsewhere.
 
 ## How it was made
 

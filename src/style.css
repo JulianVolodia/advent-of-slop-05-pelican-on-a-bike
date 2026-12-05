@@ -61,97 +61,18 @@ button:focus-visible {
   gap: 16px;
 }
 
-/* The scene: sky, hills, grass and road, with the bike in front */
+/* The scene: a chase camera behind the pelican */
 .ride {
-  position: relative;
   width: min(900px, 100%);
-  height: 300px;
   border-radius: 18px;
   overflow: hidden;
   box-shadow: 0 10px 26px rgba(0, 0, 0, 0.18);
 }
 
-.sky {
-  position: absolute;
-  inset: 0 0 45% 0;
-  background: linear-gradient(#8fd0f0, #d7f0fb);
-}
-
-/* Far hills move slowly: a parallax layer */
-.hills {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 30%;
-  height: 26%;
-  background: radial-gradient(ellipse 170px 90px at 50% 100%, #7fb88a 97%, transparent) repeat-x;
-  background-size: 320px 100%;
-  background-position-x: 0;
-}
-
-.grass {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 55%;
-  height: 14%;
-  background-color: #7fbf4d;
-  background-image: repeating-linear-gradient(90deg, transparent 0 128px, #7a5a2a 128px 134px, transparent 134px 150px);
-  background-size: 150px 100%;
-  background-position-x: 0;
-}
-
-.road {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 69%;
-  bottom: 0;
-  background: linear-gradient(#4a4a52, #34343b);
-  border-top: 4px solid #e9e4d6;
-  overflow: hidden;
-}
-
-/* Dashes on the road, moved by JS as the bike goes on */
-.lines {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 40%;
-  height: 4px;
-  background: repeating-linear-gradient(90deg, #f4f4ee 0 40px, transparent 40px 80px);
-  background-size: 80px 100%;
-  background-position-x: 0;
-}
-
-/* The bike stays in place; the scene moves past it */
-.bike-wrap {
-  position: absolute;
-  left: 50%;
-  bottom: 12%;
-  width: min(300px, 70%);
-  transform: translateX(-50%);
-}
-
-.bike {
+.scene {
   display: block;
   width: 100%;
   height: auto;
-  filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.25));
-}
-
-/* A small bob while the bike is moving */
-.bike-wrap.moving .bike {
-  animation: bob 0.5s ease-in-out infinite alternate;
-}
-
-@keyframes bob {
-  from {
-    transform: translateY(0);
-  }
-  to {
-    transform: translateY(-2px);
-  }
 }
 
 .hud {
@@ -172,6 +93,11 @@ button:focus-visible {
   font-size: 16px;
 }
 
+.status.fallen {
+  color: var(--red);
+  font-weight: 700;
+}
+
 .controls {
   display: flex;
   gap: 12px;
@@ -184,10 +110,5 @@ button:focus-visible {
   font-size: 14px;
   opacity: 0.75;
   text-align: center;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .bike-wrap.moving .bike {
-    animation: none;
-  }
+  max-width: 760px;
 }
