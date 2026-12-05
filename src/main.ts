@@ -7,6 +7,7 @@ const KMH_PER_MS = 3.6;
 // Speeds are in metres per second, distances in metres
 const MAX_SPEED = 80 / KMH_PER_MS; // exactly 80 km/h on the speedometer
 const STROKE_PUSH = 2.1; // m/s added by one correct pedal stroke: four a second reaches the top speed
+const PEDAL_ROCK = 2.5; // degrees the pelican rocks towards the pedal that was pressed; only shown, not balance
 const BRAKE_DECEL = 29; // m/s² while braking
 const COAST_DECEL = 1.7; // m/s² when rolling
 const DRAG = 0.25; // per second, times the speed: air and rolling resistance
@@ -210,6 +211,7 @@ for (let i = 0; i < POST_COUNT * 2; i++) {
 let speed = 0; // m/s
 let travelled = 0; // m along the road
 let lean = INITIAL_LEAN; // degrees, positive leans right
+let pedalRock = 0; // degrees added to the picture after a pedal stroke, fades out
 let fallen = false;
 let fallReason: 'lean' | 'edge' = 'lean';
 let fallDir = 1;
@@ -267,6 +269,7 @@ function stroke(foot: Foot, now: number): void {
     return;
   }
   speed = Math.min(MAX_SPEED, speed + STROKE_PUSH);
+  pedalRock = foot === 'L' ? -PEDAL_ROCK : PEDAL_ROCK;
   nextFoot = foot === 'L' ? 'R' : 'L';
   updateNextFoot();
 }
@@ -366,6 +369,7 @@ function frame(now: number): void {
   // Balance: the arrows tip the bike, a slow bike tips further by itself, a fast one rights itself
   const stability = Math.min(1, speed / STABLE_SPEED);
   if (fallen) {
+    pedalRock = 0;
     lean = fallDir * Math.min(90, Math.abs(lean) + FALL_VIS_RATE * dt);
   } else {
     const input = (held.leanRight ? 1 : 0) - (held.leanLeft ? 1 : 0);
@@ -394,9 +398,10 @@ function frame(now: number): void {
 
   // The bike stays in front of the camera; it leans around its contact point with the road
   const bob = speed > 0.3 ? Math.sin(now / 160) * 1.2 : 0;
+  pedalRock *= Math.exp(-dt * 10);
   rider.setAttribute(
     'transform',
-    `translate(${W / 2} ${(340 + bob).toFixed(1)}) rotate(${lean.toFixed(2)}) scale(0.95) translate(-120 -232)`,
+    `translate(${W / 2} ${(340 + bob).toFixed(1)}) rotate(${(lean + pedalRock).toFixed(2)}) scale(0.95) translate(-120 -232)`,
   );
 
   const kmh = Math.round(speed * KMH_PER_MS);
