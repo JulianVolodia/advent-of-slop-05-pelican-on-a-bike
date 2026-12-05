@@ -1,29 +1,27 @@
-# My Advent of AI Slop entry
+# Pelican on a bike
 
-A template for [Advent of AI Slop](https://advent-of-slop.quesma.com): one small web page a day, 1 to 24 December
-2026, built with any AI tool and published on your own GitHub Pages. One copy of this template per day.
+Day 5 of [Advent of AI Slop](https://advent-of-slop.quesma.com): a pelican on a bike.
 
-1. **Use this template** (the green button above) to make your own copy. Owner: you. Visibility: public. Name: the
-   one shown behind the day's door, such as `advent-of-slop-01-living-fishtank`.
-2. Switch on publishing, as below.
-3. Tell your coding agent what you want to build, and give it the instructions shown next to the day's idea.
+This is the first step: the bike on a road, with no pelican yet. Pedal to ride, brake to stop. The pelican and
+the rest of the controls come in later steps.
 
-## Publishing
+## How to play
 
-Every push to `main` publishes the page at `https://<you>.github.io/<repository>/`. GitHub needs it switched on
-once per repository:
+- **Pedal** (right arrow or D, or hold the Pedal button): speed up, up to 80 km/h.
+- **Brake** (left arrow or A, or hold the Brake button): slow down and stop.
+- Let go of both to coast; the bike slows down slowly.
 
-- **Settings > Pages > Source: GitHub Actions**
-- or, with the GitHub CLI: `gh api -X POST "repos/{owner}/{repo}/pages" -f build_type=workflow`
+Works with keyboard, mouse and touch.
 
-If a "Publish" run failed before that, open it in the **Actions** tab and press **Re-run all jobs**.
+## Sources
 
-## More
+None. The road, hills, bike and sky are drawn with SVG and CSS. No pictures, sounds or data come from elsewhere.
 
-Step by step, from no GitHub account at all: [how to start](https://advent-of-slop.quesma.com/start/).
+## How it was made
 
-It is Vite and TypeScript with pnpm, and a workflow that publishes every push to `main`. What you build is yours
-to choose. Details for you and your agent: [AGENTS.md](AGENTS.md).
+Built with Claude Code, using Claude Haiku 5.5 (`claude-haiku-5-5`). Tokens used: not measured.
+
+## Commands
 
 ```sh
 pnpm install
