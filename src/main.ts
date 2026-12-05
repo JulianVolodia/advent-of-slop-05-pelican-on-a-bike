@@ -52,6 +52,7 @@ const POST_H = 1.3;
 const POST_OFFSET = ROAD_HALF + 0.8;
 
 const MESSAGE_MS = 900; // how long a message such as "wrong foot" stays on the status line
+const BEST_KEY = 'pelican-on-a-bike.best-m'; // localStorage key: the best distance in metres before a fall
 const NS = 'http://www.w3.org/2000/svg';
 
 type Foot = 'L' | 'R';
@@ -98,6 +99,7 @@ app.innerHTML = `
         </g>
       </g>
     </svg>
+    <p class="best" id="best"></p>
   </section>
 
   <div class="hud">
@@ -132,6 +134,31 @@ const rider = $<SVGGElement>('#rider');
 const speedEl = $<HTMLElement>('#speed');
 const distEl = $<HTMLElement>('#dist');
 const statusEl = $<HTMLElement>('#status');
+const bestEl = $<HTMLElement>('#best');
+
+// The best distance is kept in the browser; storage can be blocked, so it is optional
+function readBest(): number {
+  try {
+    const v = Number(localStorage.getItem(BEST_KEY));
+    return Number.isFinite(v) && v > 0 ? v : 0;
+  } catch {
+    return 0;
+  }
+}
+
+function writeBest(m: number): void {
+  try {
+    localStorage.setItem(BEST_KEY, String(m));
+  } catch {
+    // storage blocked: the score lasts until the page is closed
+  }
+}
+
+let best = readBest();
+
+function renderBest(): void {
+  bestEl.textContent = `Najlepszy wynik: ${best} m`;
+}
 const pedalButtons: Record<Foot, HTMLElement> = { L: $('#pedal-l'), R: $('#pedal-r') };
 
 function make(parent: Element): SVGElement {
@@ -195,6 +222,12 @@ function fall(reason: 'lean' | 'edge', dir: number): void {
   fallReason = reason;
   fallDir = dir >= 0 ? 1 : -1;
   speed = 0;
+  const distance = Math.floor(travelled);
+  if (distance > best) {
+    best = distance;
+    writeBest(best);
+    renderBest();
+  }
 }
 
 // One pedal stroke: it counts only when it is the foot whose turn it is
@@ -425,6 +458,7 @@ brakeButton.addEventListener('pointercancel', releaseBrake);
 brakeButton.addEventListener('pointerleave', releaseBrake);
 
 updateNextFoot();
+renderBest();
 requestAnimationFrame((now) => {
   lastFrame = now;
   requestAnimationFrame(frame);

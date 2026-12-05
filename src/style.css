@@ -63,10 +63,25 @@ button:focus-visible {
 
 /* The scene: a chase camera behind the pelican */
 .ride {
+  position: relative;
   width: min(900px, 100%);
   border-radius: 18px;
   overflow: hidden;
   box-shadow: 0 10px 26px rgba(0, 0, 0, 0.18);
+}
+
+/* The best distance, in the top left corner of the scene */
+.best {
+  position: absolute;
+  top: 10px;
+  left: 12px;
+  margin: 0;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(255, 250, 240, 0.9);
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 .scene {
