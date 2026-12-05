@@ -12,6 +12,7 @@ A pelican sits on the bike and rides along a winding road, seen from behind, wit
   to push back. At about 32 km/h and above the bike rights itself, and leaning there steers it across the road.
 - **Road:** the road swings from side to side. With no steering, the bike drifts off its line on the bends, so lean into them.
 - **Edge:** a warning shows near the edge of the road. Too close, and the bike falls over.
+- **Checkpoints:** a gate crosses the road every 200 m. Ride through it and a banner flies in to say so; the gate slides out at the bottom of the screen.
 - **Falling:** past 40 degrees the bike falls over. Press **Enter** to start again.
 - **Brake:** Space or S, or hold the Brake button.
 

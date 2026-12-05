@@ -54,6 +54,10 @@ const POST_HALF_W = 0.07;
 const POST_H = 1.3;
 const POST_OFFSET = ROAD_HALF + 0.8;
 
+const CHECKPOINT_M = 200; // a checkpoint gate across the road every this many metres
+const GATE_H = 3.0; // height of the top of a gate, metres
+const GATE_BAR_BOTTOM = 2.2; // height of the bottom of the banner, metres
+const GATE_POST_W = 0.12; // width of a gate post, metres
 const MESSAGE_MS = 900; // how long a message such as "wrong foot" stays on the status line
 const BEST_KEY = 'pelican-on-a-bike.best-m'; // localStorage key: the best distance in metres before a fall
 const NS = 'http://www.w3.org/2000/svg';
@@ -85,6 +89,7 @@ app.innerHTML = `
       <polyline id="edge-r" fill="none" stroke="#e9e4d6" stroke-width="4" />
       <g id="dashes" fill="#f4f4ee"></g>
       <g id="posts" fill="#7a5a2a"></g>
+      <g id="gates"></g>
       <g id="rider">
         <g id="rider-pose">
           <ellipse cx="120" cy="190" rx="10" ry="42" fill="none" stroke="#1f1f24" stroke-width="7" />
@@ -103,6 +108,7 @@ app.innerHTML = `
       </g>
     </svg>
     <p class="best" id="best" title="Przytrzymaj, żeby wyzerować najlepszy wynik"><span class="best-fill"></span><span id="best-text"></span></p>
+    <p class="checkpoint" id="checkpoint" aria-live="polite"></p>
   </section>
 
   <div class="hud">
@@ -132,6 +138,8 @@ const edgeL = $<SVGPolylineElement>('#edge-l');
 const edgeR = $<SVGPolylineElement>('#edge-r');
 const dashesG = $<SVGGElement>('#dashes');
 const postsG = $<SVGGElement>('#posts');
+const gatesG = $<SVGGElement>('#gates');
+const checkpointEl = $<HTMLElement>('#checkpoint');
 const hillsG = $<SVGGElement>('#hills');
 const rider = $<SVGGElement>('#rider');
 const speedEl = $<HTMLElement>('#speed');
@@ -211,7 +219,8 @@ for (let i = 0; i < POST_COUNT * 2; i++) {
 let speed = 0; // m/s
 let travelled = 0; // m along the road
 let lean = INITIAL_LEAN; // degrees, positive leans right
-let pedalRock = 0; // degrees added to the picture after a pedal stroke, fades out
+let pedalRock = 0;
+let nextCheckpoint = 1; // the next checkpoint to pass // degrees added to the picture after a pedal stroke, fades out
 let fallen = false;
 let fallReason: 'lean' | 'edge' = 'lean';
 let fallDir = 1;
@@ -294,6 +303,75 @@ const roadSlope = (s: number): number => {
   return ((b - a) * (6 * t * (1 - t))) / CURVE_STEP;
 };
 
+type Gate = { posts: SVGRectElement[]; bar: SVGPolygonElement };
+function makeGate(): Gate {
+  const posts = [0, 1].map(() => {
+    const r = document.createElementNS(NS, 'rect');
+    r.setAttribute('fill', '#8b1a2b');
+    gatesG.appendChild(r);
+    return r;
+  });
+  const bar = document.createElementNS(NS, 'polygon');
+  bar.setAttribute('fill', '#e2ab2f');
+  bar.setAttribute('stroke', '#8b1a2b');
+  bar.setAttribute('stroke-width', '2');
+  gatesG.appendChild(bar);
+  return { posts, bar };
+}
+const gates = [makeGate(), makeGate()];
+
+// Gates ahead on the road; a gate slides down the screen and out at the bottom as the bike passes it
+function drawGates(): void {
+  const first = Math.floor(travelled / CHECKPOINT_M) + 1;
+  gates.forEach((g, slot) => {
+    const s = (first + slot) * CHECKPOINT_M;
+    const z = s - travelled + BIKE_Z;
+    if (z < NEAR || z > LOOP) {
+      g.posts.forEach((p) => p.setAttribute('height', '0'));
+      g.bar.setAttribute('points', '');
+      return;
+    }
+    const c = roadCentre(s);
+    const xl = c - ROAD_HALF;
+    const xr = c + ROAD_HALF;
+    const w = (GATE_POST_W * FOCAL) / z;
+    const top = sy(z) - (GATE_H * FOCAL) / z;
+    const postL = g.posts[0];
+    const postR = g.posts[1];
+    if (postL === undefined || postR === undefined) return;
+    postL.setAttribute('x', (sx(xl, z) - w / 2).toFixed(1));
+    postL.setAttribute('y', top.toFixed(1));
+    postL.setAttribute('width', w.toFixed(1));
+    postL.setAttribute('height', (sy(z) - top).toFixed(1));
+    postR.setAttribute('x', (sx(xr, z) - w / 2).toFixed(1));
+    postR.setAttribute('y', top.toFixed(1));
+    postR.setAttribute('width', w.toFixed(1));
+    postR.setAttribute('height', (sy(z) - top).toFixed(1));
+    const barTop = sy(z) - (GATE_H * FOCAL) / z;
+    const barBottom = sy(z) - (GATE_BAR_BOTTOM * FOCAL) / z;
+    setPoly(g.bar, [
+      [sx(xl, z), barTop],
+      [sx(xr, z), barTop],
+      [sx(xr, z), barBottom],
+      [sx(xl, z), barBottom],
+    ]);
+  });
+}
+
+// The banner that flies in from the right, stays a moment, and flies out to the left
+const checkpointFly: Keyframe[] = [
+  { transform: 'translateX(100vw)', opacity: 0 },
+  { transform: 'translateX(0)', opacity: 1, offset: 0.2 },
+  { transform: 'translateX(0)', opacity: 1, offset: 0.7 },
+  { transform: 'translateX(-100vw)', opacity: 0 },
+];
+
+function celebrateCheckpoint(k: number): void {
+  checkpointEl.textContent = `Checkpoint ${k} · ${k * CHECKPOINT_M} m`;
+  checkpointEl.getAnimations().forEach((a) => a.cancel());
+  checkpointEl.animate(checkpointFly, { duration: 2400, easing: 'ease-in-out' });
+}
+
 // Perspective projection: x is metres across the world, z is metres ahead of the camera
 const wrap = (v: number, m: number): number => ((v % m) + m) % m;
 const sx = (x: number, z: number): number => W / 2 + ((x - camX) * FOCAL) / z;
@@ -365,6 +443,10 @@ function frame(now: number): void {
   speed -= (COAST_DECEL + DRAG * speed) * dt;
   speed = Math.min(MAX_SPEED, Math.max(0, speed));
   travelled += speed * dt;
+  while (!fallen && travelled >= nextCheckpoint * CHECKPOINT_M) {
+    celebrateCheckpoint(nextCheckpoint);
+    nextCheckpoint++;
+  }
 
   // Balance: the arrows tip the bike, a slow bike tips further by itself, a fast one rights itself
   const stability = Math.min(1, speed / STABLE_SPEED);
@@ -394,6 +476,7 @@ function frame(now: number): void {
   statusEl.classList.toggle('fallen', fallen);
 
   drawRoad();
+  drawGates();
   hillsG.setAttribute('transform', `translate(${(-camX * 14).toFixed(1)} 0)`);
 
   // The bike stays in front of the camera; it leans around its contact point with the road
@@ -445,6 +528,7 @@ function resetAfterFall(): void {
   lean = INITIAL_LEAN;
   speed = 0;
   travelled = 0; // the current distance starts again; the best one is kept
+  nextCheckpoint = 1;
   bikeX = 0;
   nextFoot = 'L';
   message = '';
