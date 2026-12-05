@@ -1,5 +1,5 @@
-// Step 4 of "Pelican on a bike": a chase camera behind the pelican. Lean left and right with the arrows;
-// leaning while moving steers the bike across the road. Pedal with A and D in turn, brake with Space or S.
+// Step 5 of "Pelican on a bike": a chase camera behind the pelican on a curving road.
+// Lean left and right with the arrows to keep balance and steer; too close to the edge, or leaning too far, and it falls.
 
 const DEG = Math.PI / 180;
 const KMH_PER_MS = 3.6;
@@ -13,6 +13,7 @@ const DRAG = 0.25; // per second, times the speed: air and rolling resistance
 
 // Balance: arrows tip the bike at LEAN_RATE; when slow, the bike tips further by itself (FALL_GAIN);
 // at speed it rights itself (RIGHT_GAIN). Past FALL_ANGLE it falls.
+const INITIAL_LEAN = -0.1; // degrees: the pelican is never quite upright
 const LEAN_RATE = 90; // degrees per second while an arrow is held
 const FALL_GAIN = 0.6; // per second, times the lean, at a standstill
 const RIGHT_GAIN = 4; // per second, times the lean, at full stability
@@ -20,10 +21,13 @@ const STABLE_SPEED = 9; // m/s (about 32 km/h) at which the bike is fully stable
 const FALL_ANGLE = 40; // degrees past which the bike falls over
 const FALL_VIS_RATE = 150; // degrees per second, how fast the fallen bike turns onto its side
 
-// Steering
-const STEER_GAIN = 2.2; // m/s sideways at full speed and a 45 degree lean, scaled by tan(lean)
+// Steering and the road
+const STEER_GAIN = 2.2; // m/s sideways at full speed, scaled by tan(lean)
 const ROAD_HALF = 2.2; // half the width of the road, in metres
-const EDGE = ROAD_HALF - 0.6; // the bike can go this far from the middle, then it hits the edge
+const WARN_EDGE = 1.2; // from this distance from the middle, a warning shows
+const EDGE = 1.6; // from this distance from the middle, the bike hits the edge and falls
+const CURVE_AMP = 1.2; // how far the road swings from side to side, metres
+const CURVE_PERIOD = 240; // metres for one full swing of the road
 
 // Camera and perspective
 const W = 900;
@@ -33,6 +37,7 @@ const CAM_H = 1.3; // camera height, metres
 const BIKE_Z = 3; // distance from the camera to the bike, metres
 const NEAR = 2.5; // nearest road point drawn, metres
 const LOOP = 60; // the dashes repeat every 60 metres; the road is drawn out to this distance
+const ROAD_Z = Array.from({ length: 16 }, (_, i) => NEAR * (LOOP / NEAR) ** (i / 15)); // samples along the road
 
 // Road markings
 const DASH_PERIOD = 3;
@@ -105,8 +110,9 @@ app.innerHTML = `
     <button type="button" id="pedal-r" data-foot="R">Prawy pedał (D)</button>
     <button type="button" class="secondary" id="brake">Hamuj (Spacja)</button>
   </div>
-  <p class="hint">Pedałuj naprzemiennie A i D. Strzałki ← → przechylają rower, żeby się nie przewrócił; w ruchu skręca na drodze. Enter po upadku.
-    Spacja albo S hamuje. Na telefonie dotknij pedałów na zmianę i przytrzymaj „Hamuj”.</p>
+  <p class="hint">Pedałuj naprzemiennie A i D. Strzałki ← → przechylają rower, żeby się nie przewrócił i skręcał na zakrętach.
+    Nie wjeżdżaj za blisko krawędzi. Spacja albo S hamuje. Enter po upadku.
+    Na telefonie dotknij pedałów na zmianę i przytrzymaj „Hamuj”.</p>
 `;
 
 const $ = <T extends Element>(sel: string): T => {
@@ -147,10 +153,12 @@ for (let i = 0; i < POST_COUNT * 2; i++) {
 // Scene state
 let speed = 0; // m/s
 let travelled = 0; // m along the road
-let lean = 0; // degrees, positive leans right
+let lean = INITIAL_LEAN; // degrees, positive leans right
 let fallen = false;
+let fallReason: 'lean' | 'edge' = 'lean';
 let fallDir = 1;
-let bikeX = 0; // metres from the middle of the road, positive is right
+let bikeX = 0; // metres from the middle of the road at the bike, positive is right
+let camX = 0; // the camera's position across the world, follows the bike
 let lastFrame = performance.now();
 let lastStatus = '';
 let message = '';
@@ -182,6 +190,13 @@ function updateNextFoot(): void {
   pedalButtons.R.classList.toggle('next', nextFoot === 'R');
 }
 
+function fall(reason: 'lean' | 'edge', dir: number): void {
+  fallen = true;
+  fallReason = reason;
+  fallDir = dir >= 0 ? 1 : -1;
+  speed = 0;
+}
+
 // One pedal stroke: it counts only when it is the foot whose turn it is
 function stroke(foot: Foot, now: number): void {
   if (fallen) return;
@@ -194,30 +209,28 @@ function stroke(foot: Foot, now: number): void {
   updateNextFoot();
 }
 
-// Perspective projection: x is metres from the middle of the road, z is metres ahead of the camera
+// The road swings from side to side as it goes on. s is the distance along the road, in metres.
+const roadCentre = (s: number): number => CURVE_AMP * Math.sin((2 * Math.PI * s) / CURVE_PERIOD);
+const roadSlope = (s: number): number => CURVE_AMP * ((2 * Math.PI) / CURVE_PERIOD) * Math.cos((2 * Math.PI * s) / CURVE_PERIOD);
+
+// Perspective projection: x is metres across the world, z is metres ahead of the camera
 const wrap = (v: number, m: number): number => ((v % m) + m) % m;
-const sx = (x: number, z: number): number => W / 2 + ((x - bikeX) * FOCAL) / z;
+const sx = (x: number, z: number): number => W / 2 + ((x - camX) * FOCAL) / z;
 const sy = (z: number): number => HORIZON + (CAM_H * FOCAL) / z;
+// Distance along the road of the point z metres ahead of the camera
+const roadS = (z: number): number => travelled - BIKE_Z + z;
 
 function setPoly(el: Element, pts: [number, number][]): void {
   el.setAttribute('points', pts.map(([a, b]) => `${a.toFixed(1)},${b.toFixed(1)}`).join(' '));
 }
 
 function drawRoad(): void {
-  setPoly(roadEl, [
-    [sx(-ROAD_HALF, NEAR), sy(NEAR)],
-    [sx(ROAD_HALF, NEAR), sy(NEAR)],
-    [sx(ROAD_HALF, LOOP), sy(LOOP)],
-    [sx(-ROAD_HALF, LOOP), sy(LOOP)],
-  ]);
-  setPoly(edgeL, [
-    [sx(-ROAD_HALF, NEAR), sy(NEAR)],
-    [sx(-ROAD_HALF, LOOP), sy(LOOP)],
-  ]);
-  setPoly(edgeR, [
-    [sx(ROAD_HALF, NEAR), sy(NEAR)],
-    [sx(ROAD_HALF, LOOP), sy(LOOP)],
-  ]);
+  // Left and right edges of the road, sampled along its length so that the curve shows
+  const left: [number, number][] = ROAD_Z.map((z) => [sx(roadCentre(roadS(z)) - ROAD_HALF, z), sy(z)]);
+  const right: [number, number][] = ROAD_Z.map((z) => [sx(roadCentre(roadS(z)) + ROAD_HALF, z), sy(z)]);
+  setPoly(roadEl, [...left, ...right.slice().reverse()]);
+  setPoly(edgeL, left);
+  setPoly(edgeR, right);
 
   // Dashes in the middle of the road, moving towards the camera as the bike goes on
   for (let i = 0; i < DASH_COUNT; i++) {
@@ -230,11 +243,13 @@ function drawRoad(): void {
       el.setAttribute('points', '');
       continue;
     }
+    const ca = roadCentre(roadS(a));
+    const cb = roadCentre(roadS(b));
     setPoly(el, [
-      [sx(-DASH_HALF_W, a), sy(a)],
-      [sx(DASH_HALF_W, a), sy(a)],
-      [sx(DASH_HALF_W, b), sy(b)],
-      [sx(-DASH_HALF_W, b), sy(b)],
+      [sx(ca - DASH_HALF_W, a), sy(a)],
+      [sx(ca + DASH_HALF_W, a), sy(a)],
+      [sx(cb + DASH_HALF_W, b), sy(b)],
+      [sx(cb - DASH_HALF_W, b), sy(b)],
     ]);
   }
 
@@ -249,9 +264,10 @@ function drawRoad(): void {
       el.setAttribute('height', '0');
       continue;
     }
+    const x = roadCentre(roadS(z)) + side * POST_OFFSET;
     const w = (POST_HALF_W * 2 * FOCAL) / z;
     const top = sy(z) - (POST_H * FOCAL) / z;
-    el.setAttribute('x', (sx(side * POST_OFFSET, z) - w / 2).toFixed(1));
+    el.setAttribute('x', (sx(x, z) - w / 2).toFixed(1));
     el.setAttribute('y', top.toFixed(1));
     el.setAttribute('width', w.toFixed(1));
     el.setAttribute('height', (sy(z) - top).toFixed(1));
@@ -277,28 +293,26 @@ function frame(now: number): void {
     const input = (held.leanRight ? 1 : 0) - (held.leanLeft ? 1 : 0);
     const leanRate = input * LEAN_RATE + (FALL_GAIN * (1 - stability) - RIGHT_GAIN * stability) * lean;
     lean += leanRate * dt;
-    if (Math.abs(lean) >= FALL_ANGLE) {
-      fallen = true;
-      fallDir = Math.sign(lean);
-      speed = 0;
+    if (Math.abs(lean) >= FALL_ANGLE) fall('lean', Math.sign(lean));
+  }
+
+  // Position on the road. Leaning steers across the road; the curve pushes the bike off its line
+  // when it goes straight, so a bend has to be leaned into.
+  if (!fallen) {
+    const steer = STEER_GAIN * (speed / MAX_SPEED) * Math.tan(lean * DEG);
+    bikeX += (steer - roadSlope(travelled) * speed) * dt;
+    if (Math.abs(bikeX) >= EDGE) {
+      fall('edge', Math.sign(bikeX));
+    } else if (Math.abs(bikeX) >= WARN_EDGE) {
+      showMessage('Uważaj, za blisko krawędzi!', now);
     }
   }
+  camX = roadCentre(travelled) + bikeX;
+  scene.dataset['lateral'] = bikeX.toFixed(2);
   statusEl.classList.toggle('fallen', fallen);
 
-  // Steering: a lean at speed moves the bike sideways across the road
-  const steer = STEER_GAIN * (speed / MAX_SPEED) * Math.tan(lean * DEG);
-  let nextX = bikeX + steer * dt;
-  const hitEdge = Math.abs(nextX) > EDGE && Math.sign(nextX) === Math.sign(steer);
-  if (hitEdge) {
-    nextX = Math.sign(nextX) * EDGE;
-    speed *= 1 - 0.8 * dt;
-    showMessage('Uważaj, krawędź drogi!', now);
-  }
-  bikeX = nextX;
-  scene.dataset['lateral'] = bikeX.toFixed(2);
-
   drawRoad();
-  hillsG.setAttribute('transform', `translate(${(-bikeX * 14).toFixed(1)} 0)`);
+  hillsG.setAttribute('transform', `translate(${(-camX * 14).toFixed(1)} 0)`);
 
   // The bike stays in front of the camera; it leans around its contact point with the road
   const bob = speed > 0.3 ? Math.sin(now / 160) * 1.2 : 0;
@@ -312,7 +326,11 @@ function frame(now: number): void {
   distEl.textContent = `${Math.floor(travelled)} m`;
 
   if (fallen) {
-    setStatus('Przewróciłeś się! Naciśnij Enter, żeby zacząć od nowa.');
+    setStatus(
+      fallReason === 'edge'
+        ? 'Wjechałeś za blisko krawędzi! Naciśnij Enter, żeby zacząć od nowa.'
+        : 'Przewróciłeś się! Naciśnij Enter, żeby zacząć od nowa.',
+    );
   } else if (now < messageUntil) {
     setStatus(message);
   } else if (Math.abs(lean) > 25) {
@@ -339,6 +357,17 @@ const footOf = (code: string): Foot | null => {
   return null;
 };
 
+function resetAfterFall(): void {
+  fallen = false;
+  lean = INITIAL_LEAN;
+  speed = 0;
+  bikeX = 0;
+  nextFoot = 'L';
+  message = '';
+  messageUntil = 0;
+  updateNextFoot();
+}
+
 window.addEventListener('keydown', (e) => {
   const foot = footOf(e.code);
   if (foot !== null) {
@@ -358,17 +387,6 @@ window.addEventListener('keydown', (e) => {
     resetAfterFall();
   }
 });
-
-function resetAfterFall(): void {
-  fallen = false;
-  lean = 0;
-  speed = 0;
-  bikeX = 0;
-  nextFoot = 'L';
-  message = '';
-  messageUntil = 0;
-  updateNextFoot();
-}
 
 window.addEventListener('keyup', (e) => {
   if (e.code === 'ArrowLeft') held.leanLeft = false;
