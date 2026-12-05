@@ -98,6 +98,38 @@ app.innerHTML = `
       <g id="hills">
         <path d="M-900 150 Q-780 90 -660 150 T-420 150 T-180 150 T60 150 T300 150 T540 150 T780 150 T1020 150 T1260 150 T1500 150 T1740 150 V150 H-900 Z" fill="#7fb88a" />
       </g>
+      <g id="santa" transform="translate(-200 60) scale(0.55)">
+        <g stroke="#5a3a1a" stroke-width="1.5" stroke-linecap="round">
+          <line x1="104" y1="70" x2="150" y2="64" fill="none" />
+        </g>
+        <g fill="#8b5a2b" stroke="#5a3a1a" stroke-width="1.5">
+          <ellipse cx="180" cy="70" rx="14" ry="8" />
+          <circle cx="192" cy="60" r="6" />
+          <ellipse cx="214" cy="70" rx="14" ry="8" />
+          <circle cx="226" cy="60" r="6" />
+          <ellipse cx="248" cy="70" rx="14" ry="8" />
+          <circle cx="260" cy="60" r="6" />
+        </g>
+        <g fill="none" stroke="#5a3a1a" stroke-width="1.5" stroke-linecap="round">
+          <path d="M190 55 L186 46 M190 55 L195 46 M186 46 L182 42 M195 46 L199 42" />
+          <path d="M224 55 L220 46 M224 55 L229 46 M220 46 L216 42 M229 46 L233 42" />
+          <path d="M258 55 L254 46 M258 55 L263 46 M254 46 L250 42 M263 46 L267 42" />
+        </g>
+        <g fill="#d00000">
+          <circle cx="198" cy="62" r="1.8" />
+          <circle cx="232" cy="62" r="1.8" />
+          <circle cx="266" cy="62" r="1.8" />
+        </g>
+        <path d="M100 70 L200 70 L196 86 Q150 96 104 88 Z" fill="#b8232f" stroke="#5a1a1a" stroke-width="1.5" />
+        <path d="M100 70 Q150 62 200 70" fill="none" stroke="#e2ab2f" stroke-width="3" />
+        <ellipse cx="140" cy="56" rx="16" ry="16" fill="#b8232f" stroke="#5a1a1a" stroke-width="1" />
+        <rect x="124" y="62" width="32" height="4" fill="#2b2b30" />
+        <circle cx="140" cy="36" r="10" fill="#f6d7b5" />
+        <ellipse cx="140" cy="44" rx="9" ry="6" fill="#ffffff" />
+        <path d="M130 30 Q140 4 160 26 Z" fill="#b8232f" />
+        <circle cx="160" cy="26" r="4" fill="#ffffff" />
+        <circle cx="137" cy="35" r="1.2" fill="#222" />
+      </g>
       <rect x="0" y="${HORIZON}" width="${W}" height="${360 - HORIZON}" fill="#7fbf4d" />
       <polygon id="road" fill="#42424a" />
       <polyline id="edge-l" fill="none" stroke="#e9e4d6" stroke-width="4" />
@@ -105,6 +137,7 @@ app.innerHTML = `
       <g id="dashes" fill="#f4f4ee"></g>
       <g id="posts" fill="#7a5a2a"></g>
       <g id="gates"></g>
+      <g id="snow"></g>
       <g id="rider">
         <g id="rider-pose">
           <ellipse cx="120" cy="190" rx="10" ry="42" fill="none" stroke="#1f1f24" stroke-width="7" />
@@ -154,6 +187,8 @@ const edgeR = $<SVGPolylineElement>('#edge-r');
 const dashesG = $<SVGGElement>('#dashes');
 const postsG = $<SVGGElement>('#posts');
 const gatesG = $<SVGGElement>('#gates');
+const snowG = $<SVGGElement>('#snow');
+const santaG = $<SVGGElement>('#santa');
 const checkpointEl = $<HTMLElement>('#checkpoint');
 const hillsG = $<SVGGElement>('#hills');
 const rider = $<SVGGElement>('#rider');
@@ -448,6 +483,38 @@ function drawRoad(): void {
   }
 }
 
+// Snowflakes falling down both sides of the scene
+const FLAKE_D = 'M-3 0 L3 0 M0 -3 L0 3 M-2 -2 L2 2 M-2 2 L2 -2';
+type Flake = { el: SVGPathElement; x0: number; y: number; v: number; phase: number };
+const flakes: Flake[] = Array.from({ length: 70 }, () => {
+  const el = document.createElementNS(NS, 'path');
+  el.setAttribute('d', FLAKE_D);
+  el.setAttribute('stroke', '#ffffff');
+  el.setAttribute('stroke-width', '1.2');
+  el.setAttribute('stroke-linecap', 'round');
+  el.setAttribute('fill', 'none');
+  el.setAttribute('opacity', '0.9');
+  snowG.appendChild(el);
+  // mostly at the sides, a few in the middle
+  const side = Math.random() < 0.8;
+  const x0 = side ? (Math.random() < 0.5 ? Math.random() * 190 : 710 + Math.random() * 190) : 190 + Math.random() * 520;
+  return { el, x0, y: Math.random() * 360, v: 25 + Math.random() * 30, phase: Math.random() * Math.PI * 2 };
+});
+
+// The sleigh crosses the sky behind the hills, and the flakes fall
+function animateWinter(now: number, dt: number): void {
+  const t = now / 1000;
+  for (const f of flakes) {
+    f.y += f.v * dt;
+    if (f.y > 364) f.y = -6;
+    const x = f.x0 + Math.sin(t * 1.2 + f.phase) * 10;
+    f.el.setAttribute('transform', `translate(${x.toFixed(1)} ${f.y.toFixed(1)}) rotate(${((t * 40 + f.phase * 57) % 360).toFixed(0)})`);
+  }
+  const santaX = ((t * 37) % 1300) - 200;
+  const santaY = 60 + Math.sin(t * 1.4) * 5;
+  santaG.setAttribute('transform', `translate(${santaX.toFixed(1)} ${santaY.toFixed(1)}) scale(0.55)`);
+}
+
 function frame(now: number): void {
   const dt = Math.min((now - lastFrame) / 1000, 0.05);
   lastFrame = now;
@@ -529,6 +596,7 @@ function frame(now: number): void {
     setStatus(travelled > 0 ? `Stoisz. Następny: ${footName(nextFoot)}.` : `Zacznij od ${footGenitive(nextFoot)}.`);
   }
 
+  animateWinter(now, dt);
   requestAnimationFrame(frame);
 }
 
