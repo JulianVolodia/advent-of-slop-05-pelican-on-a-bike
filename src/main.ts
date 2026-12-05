@@ -101,7 +101,7 @@ app.innerHTML = `
         </g>
       </g>
     </svg>
-    <p class="best" id="best"></p>
+    <p class="best" id="best" title="Przytrzymaj, żeby wyzerować najlepszy wynik"><span class="best-fill"></span><span id="best-text"></span></p>
   </section>
 
   <div class="hud">
@@ -137,6 +137,9 @@ const speedEl = $<HTMLElement>('#speed');
 const distEl = $<HTMLElement>('#dist');
 const statusEl = $<HTMLElement>('#status');
 const bestEl = $<HTMLElement>('#best');
+const bestText = $<HTMLElement>('#best-text');
+const BEST_HOLD_MS = 1200; // how long the best score must be held down to reset it
+let bestHoldTimer: number | undefined;
 
 // The best distance is kept in the browser; storage can be blocked, so it is optional
 function readBest(): number {
@@ -158,8 +161,32 @@ function writeBest(m: number): void {
 
 let best = readBest();
 
+function cancelBestHold(): void {
+  bestEl.classList.remove('holding');
+  if (bestHoldTimer !== undefined) window.clearTimeout(bestHoldTimer);
+  bestHoldTimer = undefined;
+}
+
+function resetBest(): void {
+  cancelBestHold();
+  best = 0;
+  writeBest(best);
+  renderBest();
+}
+
+// Hold the best score down to reset it; the fill shows the progress, left to right
+bestEl.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  cancelBestHold();
+  bestEl.classList.add('holding');
+  bestHoldTimer = window.setTimeout(resetBest, BEST_HOLD_MS);
+});
+bestEl.addEventListener('pointerup', cancelBestHold);
+bestEl.addEventListener('pointerleave', cancelBestHold);
+bestEl.addEventListener('pointercancel', cancelBestHold);
+
 function renderBest(): void {
-  bestEl.textContent = `Najlepszy wynik: ${best} m`;
+  bestText.textContent = `Najlepszy wynik: ${best} m`;
 }
 const pedalButtons: Record<Foot, HTMLElement> = { L: $('#pedal-l'), R: $('#pedal-r') };
 

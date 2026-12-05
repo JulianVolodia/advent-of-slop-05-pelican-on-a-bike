@@ -70,7 +70,7 @@ button:focus-visible {
   box-shadow: 0 10px 26px rgba(0, 0, 0, 0.18);
 }
 
-/* The best distance, in the top left corner of the scene */
+/* The best distance, in the top left corner of the scene. Hold it to reset. */
 .best {
   position: absolute;
   top: 10px;
@@ -82,6 +82,43 @@ button:focus-visible {
   font-size: 14px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+
+.best:hover {
+  background: #fff;
+  box-shadow: 0 0 0 2px var(--line);
+}
+
+/* The fill grows from left to right while the score is held down */
+.best-fill {
+  position: absolute;
+  inset: 0;
+  background: rgba(184, 35, 47, 0.35);
+  transform: scaleX(0);
+  transform-origin: left center;
+  pointer-events: none;
+}
+
+.best.holding .best-fill {
+  animation: best-fill 1.2s linear forwards;
+}
+
+@keyframes best-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.best span:not(.best-fill) {
+  position: relative;
 }
 
 .scene {
