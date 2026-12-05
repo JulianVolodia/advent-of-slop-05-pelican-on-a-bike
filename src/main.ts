@@ -26,8 +26,10 @@ const STEER_GAIN = 2.2; // m/s sideways at full speed, scaled by tan(lean)
 const ROAD_HALF = 2.2; // half the width of the road, in metres
 const WARN_EDGE = 1.2; // from this distance from the middle, a warning shows
 const EDGE = 1.6; // from this distance from the middle, the bike hits the edge and falls
-const CURVE_AMP = 1.2; // how far the road swings from side to side, metres
-const CURVE_PERIOD = 240; // metres for one full swing of the road
+// The road centre, in metres from the middle of the world, at a point every CURVE_STEP metres.
+// Between points it bends smoothly, so the bends come in both directions and at different strengths.
+const CURVE_STEP = 45;
+const CURVE_KNOTS = [0, 0.8, -0.2, -0.85, 0.1, 0.85, -0.6, -0.4, 0.5, -0.8, 0.3, 0];
 
 // Camera and perspective
 const W = 900;
@@ -243,8 +245,24 @@ function stroke(foot: Foot, now: number): void {
 }
 
 // The road swings from side to side as it goes on. s is the distance along the road, in metres.
-const roadCentre = (s: number): number => CURVE_AMP * Math.sin((2 * Math.PI * s) / CURVE_PERIOD);
-const roadSlope = (s: number): number => CURVE_AMP * ((2 * Math.PI) / CURVE_PERIOD) * Math.cos((2 * Math.PI * s) / CURVE_PERIOD);
+// Returns the knot values around distance s, and the position t (0 to 1) between them
+function curveAt(s: number): { a: number; b: number; t: number } {
+  const u = s / CURVE_STEP;
+  const i = Math.floor(u);
+  const n = CURVE_KNOTS.length;
+  const a = CURVE_KNOTS[((i % n) + n) % n] ?? 0;
+  const b = CURVE_KNOTS[((i + 1) % n + n) % n] ?? 0;
+  return { a, b, t: u - i };
+}
+
+const roadCentre = (s: number): number => {
+  const { a, b, t } = curveAt(s);
+  return a + (b - a) * (t * t * (3 - 2 * t)); // smoothstep: straight at each point
+};
+const roadSlope = (s: number): number => {
+  const { a, b, t } = curveAt(s);
+  return ((b - a) * (6 * t * (1 - t))) / CURVE_STEP;
+};
 
 // Perspective projection: x is metres across the world, z is metres ahead of the camera
 const wrap = (v: number, m: number): number => ((v % m) + m) % m;
