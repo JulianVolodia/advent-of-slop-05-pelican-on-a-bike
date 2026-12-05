@@ -16,7 +16,7 @@ const DRAG = 0.25; // per second, times the speed: air and rolling resistance
 // at speed it rights itself (RIGHT_GAIN). Past FALL_ANGLE it falls.
 const INITIAL_LEAN = -0.1; // degrees: the pelican is never quite upright
 const LEAN_RATE = 90; // degrees per second while an arrow is held
-const FALL_GAIN = 0.6; // per second, times the lean, at a standstill
+const FALL_GAIN = 0.9; // per second, times the lean, at a standstill: gravity
 const RIGHT_GAIN = 4; // per second, times the lean, at full stability
 const STABLE_SPEED = 9; // m/s (about 32 km/h) at which the bike is fully stable
 const FALL_ANGLE = 40; // degrees past which the bike falls over
