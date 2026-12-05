@@ -2,16 +2,17 @@
 
 Day 5 of [Advent of AI Slop](https://advent-of-slop.quesma.com): a pelican on a bike.
 
-The pelican sits on the bike and rides along a road. Pedal to ride, brake to stop. The rest of the controls
-come in later steps.
+A pelican sits on the bike and rides along a road.
 
 ## How to play
 
-- **Pedal** (right arrow or D, or hold the Pedal button): speed up, up to 80 km/h.
-- **Brake** (left arrow or A, or hold the Brake button): slow down and stop.
-- Let go of both to coast; the bike slows down slowly.
+- **Pedal:** press **A** and **D** in turn, left then right. Each correct stroke pushes the bike forward. Pressing the
+  same pedal twice in a row does nothing. Four strokes a second reaches the top speed of 80 km/h.
+- **Lean:** the left and right arrows tilt the pelican back and forward. It springs back when you let go.
+- **Brake:** Space or S, or hold the Brake button.
+- The bike slows down on its own when you stop pedalling.
 
-Works with keyboard, mouse and touch.
+Works with keyboard, mouse and touch: tap the two pedal buttons in turn, and hold Brake.
 
 ## Sources
 

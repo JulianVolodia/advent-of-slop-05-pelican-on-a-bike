@@ -42,6 +42,12 @@ button.secondary {
   border-color: var(--line);
 }
 
+/* The pedal whose turn it is */
+button.next {
+  outline: 3px solid #e2ab2f;
+  outline-offset: 3px;
+}
+
 button:focus-visible {
   outline: 3px solid #e2ab2f;
   outline-offset: 3px;
