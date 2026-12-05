@@ -20,7 +20,7 @@ app.innerHTML = `
     <div class="grass"></div>
     <div class="road"><div class="lines"></div></div>
     <div class="bike-wrap" id="bike-wrap">
-      <svg class="bike" viewBox="0 0 240 160" aria-hidden="true">
+      <svg class="bike" viewBox="0 -44 240 204" aria-hidden="true">
         <g class="frame" fill="none" stroke="#b8232f" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
           <path d="M60 120 L95 62" />
           <path d="M95 62 L120 115" />
@@ -48,6 +48,18 @@ app.innerHTML = `
           <path d="M110 136 L130 136" />
         </g>
         <circle cx="120" cy="115" r="5" fill="#2b2b30" />
+        <g id="pelican" stroke-linejoin="round">
+          <path d="M74 30 L50 18 L56 38 Z" fill="#c9ccd0" stroke="#9aa0a8" stroke-width="1.2" />
+          <path d="M122 32 Q128 14 134 -2 L146 -2 Q142 18 138 36 Z" fill="#f4f4f0" stroke="#9aa0a8" stroke-width="1.5" />
+          <ellipse cx="100" cy="36" rx="30" ry="17" fill="#f4f4f0" stroke="#9aa0a8" stroke-width="1.5" />
+          <path d="M84 30 Q104 6 126 26 Q106 42 84 30 Z" fill="#d6dadf" stroke="#9aa0a8" stroke-width="1.2" />
+          <circle cx="142" cy="-6" r="11" fill="#f4f4f0" stroke="#9aa0a8" stroke-width="1.5" />
+          <path d="M150 -10 Q186 -6 210 8 Q186 10 152 6 Z" fill="#f29b38" stroke="#b5651d" stroke-width="1.2" />
+          <path d="M152 6 Q180 22 172 34 Q160 20 150 12 Z" fill="#f7c15a" stroke="#b5651d" stroke-width="1.2" />
+          <circle cx="146" cy="-8" r="2.4" fill="#111" />
+          <path d="M122 36 L168 46" stroke="#f4f4f0" stroke-width="5" stroke-linecap="round" />
+          <path d="M122 36 L168 46" stroke="#9aa0a8" stroke-width="0.8" stroke-linecap="round" />
+        </g>
       </svg>
     </div>
   </section>

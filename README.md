@@ -2,8 +2,8 @@
 
 Day 5 of [Advent of AI Slop](https://advent-of-slop.quesma.com): a pelican on a bike.
 
-This is the first step: the bike on a road, with no pelican yet. Pedal to ride, brake to stop. The pelican and
-the rest of the controls come in later steps.
+The pelican sits on the bike and rides along a road. Pedal to ride, brake to stop. The rest of the controls
+come in later steps.
 
 ## How to play
 
